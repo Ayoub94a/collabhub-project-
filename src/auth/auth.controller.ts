@@ -1,6 +1,7 @@
-import { Controller, Post, Body } from '@nestjs/common';
+import { Controller, Post, Body, Get , UseGuards, Request } from '@nestjs/common';
 import { AuthService } from './auth.service';
-
+import { JwtAuthGuard } from './guards/jwt.guard';
+import { get } from 'http';
 @Controller('auth')
 export class AuthController {
   constructor(private auth: AuthService) {}
@@ -13,5 +14,10 @@ export class AuthController {
   @Post('login')
   login(@Body() body: any) {
     return this.auth.login(body.email, body.password);
+  }
+   @Get('profile')
+  @UseGuards(JwtAuthGuard)
+  profile(@Request() req) {
+    return req.user;
   }
 }
