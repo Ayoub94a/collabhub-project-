@@ -4,28 +4,79 @@ generator client {
 
 datasource db {
   provider = "postgresql"
-    url      = env("DATABASE_URL") // OBLIGATOIRE en v6
+  url      = env("DATABASE_URL") // OBLIGATOIRE en v6
+}
+
+enum WorkspaceRole {
+  ADMIN
+  MEMBER
+}
+
+enum Role {
+  ADMIN
+  USER
 }
 
 model User {
-  id       Int      @id @default(autoincrement())
-  email    String   @unique
-  name     String
-  password String
-  role     String   @default("user")
+  id        String   @id @default(uuid())
+  email     String   @unique
+  name      String
+  password  String
+  role      Role     @default(USER)
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
-  workspacesOwned Workspace[]
-  workspaces      Workspace[] @relation("WorkspaceMembers")
 
+  // Relation OWNER
+  workspacesOwned Workspace[] @relation("WorkspaceOwner")
+
+  // Relation MEMBERSHIP
+  memberships WorkspaceMember[]
 }
+
 model Workspace {
-  id        Int      @id @default(autoincrement())
+  id        String   @id @default(uuid())
   name      String
   createdAt DateTime @default(now())
 
-  ownerId   Int
-  owner     User     @relation(fields: [ownerId], references: [id])
+  // ✅ FIX TYPE
+  ownerId String
+  owner   User   @relation("WorkspaceOwner", fields: [ownerId], references: [id])
 
-  members   User[]   @relation("WorkspaceMembers")
+  projects Project[]
+  members  WorkspaceMember[]
+}
+
+model WorkspaceMember {
+  id          String        @id @default(uuid())
+  userId      String
+  workspaceId String
+  role        WorkspaceRole @default(MEMBER)
+
+  user      User      @relation(fields: [userId], references: [id])
+  workspace Workspace @relation(fields: [workspaceId], references: [id])
+
+  @@unique([userId, workspaceId])
+}
+
+model Project {
+  id          String  @id @default(uuid())
+  name        String
+  description String?
+
+  workspaceId String
+  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  tasks       Task[]
+
+  createdAt DateTime @default(now())
+}
+
+model Task {
+  id        String  @id @default(uuid())
+  title     String
+  completed Boolean @default(false)
+
+  projectId String
+  project   Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
 }
